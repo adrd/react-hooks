@@ -3,10 +3,34 @@ import * as ReactDOM from 'react-dom/client'
 import { generateGradient, getMatchingPosts } from '#shared/blog-posts'
 
 function App() {
-	// 🐨 call useState here and initialize the query with an empty string
 	const [query, setQuery] = useState('')
-	// 💰 we don't need the query yet, but you can console.log it if you want
-	console.log("query = ", query);
+	console.log("query =", query)
+
+	// 🐨 make a function called handleCheck that accepts a "tag" string and a "checked" boolean
+	// 🐨 By calling setQuery, add the tag to the query if checked and remove it if not
+	// function handleCheck (tag: string, checked: boolean) {
+	// 	if (checked == true) {
+	// 		setQuery(query + ' ' + tag);
+	// 	} else {
+	// 		setQuery(query.replace(tag, '').trim());
+	// 	}
+	// }
+	
+	function handleCheck(tag: string, checked: boolean) {
+		const words = query.split(' ')
+		console.log("words = ", words)
+		
+		const newWords = checked ? [...words, tag] : words.filter(w => w !== tag)
+		console.log("newWords = ", newWords)
+
+		const newWordsFiltered: string[] = newWords.filter(n => Boolean(n));
+		console.log("newWordsFiltered = ", newWordsFiltered)
+
+		const newQuery = newWordsFiltered.join(' ').trim();
+		console.log("newQuery = ", newQuery)
+
+		setQuery(newQuery)
+	}
 
 	return (
 		<div className="app">
@@ -17,24 +41,39 @@ function App() {
 						id="searchInput"
 						name="query"
 						type="search"
-						// 🐨 add an onChange handler here that calls setQuery with the event.currentTarget.value
-						onChange={event => setQuery(event.currentTarget.value)}
+						// 🐨 set the value prop to query
+						value={query}
+						onChange={e => setQuery(e.currentTarget.value)}
 					/>
 				</div>
 				<div>
 					<label>
-						<input type="checkbox" /> 🐶 dog
+						<input
+							type="checkbox"
+							// 🐨 add an onChange to call handleCheck with dog and event.currentTarget.checked
+							onChange={(event) => handleCheck('dog', event.currentTarget.checked)}
+						/>{' '}
+						🐶 dog
 					</label>
 					<label>
-						<input type="checkbox" /> 🐱 cat
+						<input
+							type="checkbox"
+							// 🐨 add an onChange to call handleCheck with cat and event.currentTarget.checked
+							onChange={(event) => handleCheck('cat', event.currentTarget.checked)}
+						/>{' '}
+						🐱 cat
 					</label>
 					<label>
-						<input type="checkbox" /> 🐛 caterpillar
+						<input
+							type="checkbox"
+							// 🐨 add an onChange to call handleCheck with caterpillar and event.currentTarget.checked
+							onChange={(event) => handleCheck('caterpillar', event.currentTarget.checked)}
+						/>{' '}
+						🐛 caterpillar
 					</label>
 				</div>
 				<button type="submit">Submit</button>
 			</form>
-			{/* 🐨 pass the query state as a prop */}
 			<MatchingPosts query={query} />
 		</div>
 	)
