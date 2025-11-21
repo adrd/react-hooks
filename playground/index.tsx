@@ -1,22 +1,46 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as ReactDOM from 'react-dom/client'
 import { generateGradient, getMatchingPosts } from '#shared/blog-posts'
+import { setSearchParams } from '#shared/utils'
+
+function getQueryParam() {
+	// NOTE: this will not work with server rendering, but in a real app you can
+	// use react-router's useSearchParams instead
+	const params = new URLSearchParams(window.location.search);
+	return params.get('query') ?? '';
+}
 
 function App() {
-	// 🐨 create a "params" variable that's the URLSearchParams from the search string
-	// 💰 new URLSearchParams(window.location.search)
-	// https://www.example.com/search?query=cat+dog
-	const params = new URLSearchParams(window.location.search);
-	// 🐨 initialize the state to the "query" param (fallback to an empty string if it doesn't exist)
-	const initialQuery = params.get('query') ?? '';
-	const [query, setQuery] = useState(initialQuery)
-	// 📜 https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams
+	
+	// 🐨 create a function called getQueryParam that returns the query param
+	// (and falls back to an empty string)
+	const [query, setQuery] = useState(getQueryParam)
 
 	const words = query.split(' ')
 
 	const dogChecked = words.includes('dog')
 	const catChecked = words.includes('cat')
 	const caterpillarChecked = words.includes('caterpillar')
+
+	// 🐨 add a useEffect(() => {}, []) call here
+	// 🦉 if you're familiar with the dependency array problem we have, don't
+	// spoil it for everyone else! We'll get to it soon enough!
+	// 🐨 in the useEffect callback, subscribe to window's popstate event
+	// 🐨 your event handler should call setQuery to getQueryParam()
+	// 📜 https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
+	// 🐨 the second argument to useEffect should be an empty array
+
+	useEffect(() => {
+		console.log('use side effect called...');
+		
+		function handleSearchParams() {
+			setQuery(getQueryParam());
+		}
+
+		window.addEventListener('popstate', handleSearchParams);
+
+
+	}, []);
 
 	function handleCheck(tag: string, checked: boolean) {
 		const newWords = checked ? [...words, tag] : words.filter(w => w !== tag)
@@ -25,7 +49,12 @@ function App() {
 
 	return (
 		<div className="app">
-			<form>
+			<form
+				onSubmit={e => {
+					e.preventDefault()
+					setSearchParams({ query })
+				}}
+			>
 				<div>
 					<label htmlFor="searchInput">Search:</label>
 					<input
@@ -101,3 +130,9 @@ function MatchingPosts({ query }: { query: string }) {
 const rootEl = document.createElement('div')
 document.body.append(rootEl)
 ReactDOM.createRoot(rootEl).render(<App />)
+
+// 🤫 we'll talk about this later!
+/*
+eslint
+	react-hooks/exhaustive-deps: "off",
+*/
