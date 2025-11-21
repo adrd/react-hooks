@@ -97,86 +97,43 @@ function Form({
 }
 
 function MatchingPosts({ query }: { query: string }) {
-	console.log("MatchingPosts component start executing...")
-
 	const matchingPosts = getMatchingPosts(query)
+	// 🐨 colocate this state back to the Card
 	
-	// 🐨 lift the favorite state from the Card component to here
-	const [favorites, setFavorites] = useState<Array<string>>([]);
-
-	function filterFavorites(favorite: boolean, favorites: string[], postId: string) {
-		console.log("MatchingPosts component -> filterFavorites() start executing...")
-
-		//   if it's true, then add the post.id to the favorites
-		//   if it's false, then remove the post.id from the favorites
-		const localFilterFavorites = (favorite: boolean, favorites: string[], postId: string) => {
-			console.log("MatchingPosts component -> localFilterFavorites() start executing...")
-
-			if (favorite){
-				return [...favorites, postId]
-			} else {
-				return favorites.filter(id => id != postId)
-			}
-		}
-
-		const newFavorites = localFilterFavorites(favorite, favorites, postId)
-		console.log("newFavorites = ", newFavorites)
-
-		setFavorites(newFavorites)
-	}
-
 	return (
 		<ul className="post-list">
-			{matchingPosts
-				.sort((a, b) => {
-					// 🐨 determine whether post a and b are included in favorites
-					const aFav = favorites.includes(a.id)
-					const bFav = favorites.includes(b.id)
-					if (aFav === bFav) 
-						return a.title.localeCompare(b.title)
-					return aFav ? -1 : 1
-				})
-				.map(post => (
-					<Card
-						key={post.id}
-						post={post}
-						// 🐨 pass an isFavorited prop
-						isFavorited={favorites.includes(post.id)}
-						// 🐨 pass an onFavoriteClick that accepts a "favorite" boolean
-						onFavoriteClick={favorite => {
-							filterFavorites(favorite, favorites, post.id)
-						}}
-					/>
-				))}
+			{matchingPosts.map(post => (
+				<Card
+					key={post.id}
+					post={post}
+				/>
+			))}
 		</ul>
 	)
 }
 
-// 🐨 add props for isFavorited and onFavoriteClick
-function Card({ 
-	post, 
-	isFavorited, 
-	onFavoriteClick 
-	}: { 
-		post: BlogPost, 
-		isFavorited: boolean, 
-		onFavoriteClick: (isFavorited: boolean) => void 
-	}) {
-	console.log("Card component start executing...")
+// 💣 remove the isFavorited and onFavoriteClick
+function Card({
+	post,
+}: {
+	post: BlogPost
+}) {
+	// 🐨 colocate the isFavorited state to here
+	const [isFavorited, setIsFavorited] = useState(false)
 
 	return (
 		<li>
 			{isFavorited ? (
 				<button
 					aria-label="Remove favorite"
-					// 🐨 call onFavoriteClick
-					onClick={() => onFavoriteClick(false)}
+					// 🐨 call setIsFavorited
+					onClick={() => setIsFavorited(false)}
 				>
 					❤️
 				</button>
 			) : (
-				// 🐨 call onFavoriteClick
-				<button aria-label="Add favorite" onClick={() => onFavoriteClick(true)}>
+				// 🐨 call setIsFavorited
+				<button aria-label="Add favorite" onClick={() => setIsFavorited(true)}>
 					🤍
 				</button>
 			)}
