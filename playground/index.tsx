@@ -13,43 +13,35 @@ function getQueryParam() {
 }
 
 function App() {
-	console.log("App component start executing...")
-
-	// 🐨 add the useState for the query here (lift it up from the Form)
 	const [query, setQuery] = useState(getQueryParam)
-
-	useEffect(() => {
-		console.log("App component -> use side effect start executing...")
-
-		const updateQuery = () => setQuery(getQueryParam())
-		window.addEventListener('popstate', updateQuery)
-
-		return () => {
-			console.log("App component -> use side effect clean up start executing...")
-			window.removeEventListener('popstate', updateQuery)
-		}
-		// 🐨 add setQuery to the dependency array here
-	}, [query])
-
 	return (
 		<div className="app">
-			{/* 🐨 pass the query and setQuery to the form */}
 			<Form query={query} setQuery={setQuery} />
-			{/* 🐨 pass the query to this prop */}
 			<MatchingPosts query={query} />
 		</div>
 	)
 }
 
-// 🐨 update the Form props to accept query and setQuery
-function Form({ query, setQuery }: { query: string; setQuery: (query: string) => void }) {
-	console.log("Form component start executing...")
-
+function Form({
+	query,
+	setQuery,
+}: {
+	query: string
+	setQuery: (query: string) => void
+}) {
 	const words = query.split(' ').map(w => w.trim())
 
 	const dogChecked = words.includes('dog')
 	const catChecked = words.includes('cat')
 	const caterpillarChecked = words.includes('caterpillar')
+
+	useEffect(() => {
+		const updateQuery = () => setQuery(getQueryParam())
+		window.addEventListener('popstate', updateQuery)
+		return () => {
+			window.removeEventListener('popstate', updateQuery)
+		}
+	}, [setQuery])
 
 	function handleCheck(tag: string, checked: boolean) {
 		const newWords = checked ? [...words, tag] : words.filter(w => w !== tag)
@@ -108,31 +100,83 @@ function MatchingPosts({ query }: { query: string }) {
 	console.log("MatchingPosts component start executing...")
 
 	const matchingPosts = getMatchingPosts(query)
+	
+	// 🐨 lift the favorite state from the Card component to here
+	const [favorites, setFavorites] = useState<Array<string>>([]);
+
+	function filterFavorites(favorite: boolean, favorites: string[], postId: string) {
+		console.log("MatchingPosts component -> filterFavorites() start executing...")
+
+		//   if it's true, then add the post.id to the favorites
+		//   if it's false, then remove the post.id from the favorites
+		const localFilterFavorites = (favorite: boolean, favorites: string[], postId: string) => {
+			console.log("MatchingPosts component -> localFilterFavorites() start executing...")
+
+			if (favorite){
+				return [...favorites, postId]
+			} else {
+				return favorites.filter(id => id != postId)
+			}
+		}
+
+		const newFavorites = localFilterFavorites(favorite, favorites, postId)
+		console.log("newFavorites = ", newFavorites)
+
+		setFavorites(newFavorites)
+	}
 
 	return (
 		<ul className="post-list">
 			{matchingPosts
-				.sort((a, b) => a.title.localeCompare(b.title))
+				.sort((a, b) => {
+					// 🐨 determine whether post a and b are included in favorites
+					const aFav = favorites.includes(a.id)
+					const bFav = favorites.includes(b.id)
+					if (aFav === bFav) 
+						return a.title.localeCompare(b.title)
+					return aFav ? -1 : 1
+				})
 				.map(post => (
-					<Card key={post.id} post={post} />
+					<Card
+						key={post.id}
+						post={post}
+						// 🐨 pass an isFavorited prop
+						isFavorited={favorites.includes(post.id)}
+						// 🐨 pass an onFavoriteClick that accepts a "favorite" boolean
+						onFavoriteClick={favorite => {
+							filterFavorites(favorite, favorites, post.id)
+						}}
+					/>
 				))}
 		</ul>
 	)
 }
 
-function Card({ post }: { post: BlogPost }) {
-	const [isFavorited, setIsFavorited] = useState(false)
+// 🐨 add props for isFavorited and onFavoriteClick
+function Card({ 
+	post, 
+	isFavorited, 
+	onFavoriteClick 
+	}: { 
+		post: BlogPost, 
+		isFavorited: boolean, 
+		onFavoriteClick: (isFavorited: boolean) => void 
+	}) {
+	console.log("Card component start executing...")
+
 	return (
 		<li>
 			{isFavorited ? (
 				<button
 					aria-label="Remove favorite"
-					onClick={() => setIsFavorited(false)}
+					// 🐨 call onFavoriteClick
+					onClick={() => onFavoriteClick(false)}
 				>
 					❤️
 				</button>
 			) : (
-				<button aria-label="Add favorite" onClick={() => setIsFavorited(true)}>
+				// 🐨 call onFavoriteClick
+				<button aria-label="Add favorite" onClick={() => onFavoriteClick(true)}>
 					🤍
 				</button>
 			)}
