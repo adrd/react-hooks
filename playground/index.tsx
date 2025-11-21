@@ -4,16 +4,11 @@ import { generateGradient, getMatchingPosts } from '#shared/blog-posts'
 import { setSearchParams } from '#shared/utils'
 
 function getQueryParam() {
-	// NOTE: this will not work with server rendering, but in a real app you can
-	// use react-router's useSearchParams instead
-	const params = new URLSearchParams(window.location.search);
-	return params.get('query') ?? '';
+	const params = new URLSearchParams(window.location.search)
+	return params.get('query') ?? ''
 }
 
 function App() {
-	
-	// 🐨 create a function called getQueryParam that returns the query param
-	// (and falls back to an empty string)
 	const [query, setQuery] = useState(getQueryParam)
 
 	const words = query.split(' ')
@@ -22,25 +17,24 @@ function App() {
 	const catChecked = words.includes('cat')
 	const caterpillarChecked = words.includes('caterpillar')
 
-	// 🐨 add a useEffect(() => {}, []) call here
-	// 🦉 if you're familiar with the dependency array problem we have, don't
-	// spoil it for everyone else! We'll get to it soon enough!
-	// 🐨 in the useEffect callback, subscribe to window's popstate event
-	// 🐨 your event handler should call setQuery to getQueryParam()
-	// 📜 https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
-	// 🐨 the second argument to useEffect should be an empty array
-
 	useEffect(() => {
-		console.log('use side effect called...');
-		
-		function handleSearchParams() {
-			setQuery(getQueryParam());
+		console.log("use side effect called...")
+
+		// 🐨 extract your event handler here into a function called handlePopState
+		function handlePopState() {
+			console.log('popstate event listener called')
+
+			setQuery(getQueryParam())
 		}
 
-		window.addEventListener('popstate', handleSearchParams);
-
-
-	}, []);
+		window.addEventListener('popstate', handlePopState)
+		
+		// 🐨 return a function which removes the popstate event listener
+		// 📜 https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/removeEventListener
+		return function cleanup() {
+			window.removeEventListener('popstate', handlePopState);
+		}
+	}, [])
 
 	function handleCheck(tag: string, checked: boolean) {
 		const newWords = checked ? [...words, tag] : words.filter(w => w !== tag)
@@ -127,12 +121,24 @@ function MatchingPosts({ query }: { query: string }) {
 	)
 }
 
+function DemoApp() {
+	const [showForm, setShowForm] = useState(true)
+
+	return (
+		<div>
+			<label>
+				<input
+					type="checkbox"
+					checked={showForm}
+					onChange={e => setShowForm(e.currentTarget.checked)}
+				/>{' '}
+				show form
+			</label>
+			{showForm ? <App /> : null}
+		</div>
+	)
+}
+
 const rootEl = document.createElement('div')
 document.body.append(rootEl)
-ReactDOM.createRoot(rootEl).render(<App />)
-
-// 🤫 we'll talk about this later!
-/*
-eslint
-	react-hooks/exhaustive-deps: "off",
-*/
+ReactDOM.createRoot(rootEl).render(<DemoApp />)
