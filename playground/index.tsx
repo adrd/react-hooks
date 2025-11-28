@@ -1,157 +1,68 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as ReactDOM from 'react-dom/client'
-import {
-	type BlogPost,
-	generateGradient,
-	getMatchingPosts,
-} from '#shared/blog-posts'
-import { setSearchParams } from '#shared/utils'
+import VanillaTilt from 'vanilla-tilt'
 
-function getQueryParam() {
-	const params = new URLSearchParams(window.location.search)
-	return params.get('query') ?? ''
+interface HTMLVanillaTiltElement extends HTMLDivElement {
+	vanillaTilt: VanillaTilt
 }
 
-function App() {
-	const [query, setQuery] = useState(getQueryParam)
+function Tilt({ children }: { children: React.ReactNode }) {
+	// 🐨 create a tiltRef here with useRef<HTMLVanillaTiltElement>()
+	const tiltRef = useRef<HTMLVanillaTiltElement>(null);
+
+	useEffect(() => {
+		console.log(`use side effect function called...`)
+
+		// 🐨 get the tiltNode from tiltRef.current
+		// const tiltNode = null as unknown as HTMLVanillaTiltElement
+		const { current: tiltNode } = tiltRef
+		// const tiltNode = tiltRef.current as HTMLVanillaTiltElement;
+		// 🦺 TypeScript will complain that it's possible for the tiltNode to be
+		// null. It's definitely possible (like if we changed the code to not apply
+		// the ref prop on the div below), so go ahead and just do an early return
+		// in that case.
+
+		if (!tiltNode)
+			return
+
+		const vanillaTiltOptions = {
+			max: 25,
+			speed: 400,
+			glare: true,
+			'max-glare': 0.5,
+		}
+		VanillaTilt.init(tiltNode, vanillaTiltOptions)
+
+		// 🐨 Don't forget to return a cleanup function. VanillaTilt.init will add an
+		// object to your DOM node to cleanup:
+		// 💰 return () => tiltNode.vanillaTilt.destroy()
+		return () => {
+			console.log(`use side effect clean up function called...`)
+			tiltNode.vanillaTilt.destroy();
+		}
+
+		// 📜 Learn why we don't need to pass the tiltRef as a dependency:
+		// https://epicreact.dev/why-you-shouldnt-put-refs-in-a-dependency-array
+	}, [])
+
+	// 🐨 add the `ref` prop to the `tilt-root` div here:
 	return (
-		<div className="app">
-			<Form query={query} setQuery={setQuery} />
-			<MatchingPosts query={query} />
+		<div className="tilt-root" ref={tiltRef}>
+			<div className="tilt-child">{children}</div>
 		</div>
 	)
 }
 
-function Form({
-	query,
-	setQuery,
-}: {
-	query: string
-	setQuery: (query: string) => void
-}) {
-	const words = query.split(' ').map(w => w.trim())
-
-	const dogChecked = words.includes('dog')
-	const catChecked = words.includes('cat')
-	const caterpillarChecked = words.includes('caterpillar')
-
-	useEffect(() => {
-		const updateQuery = () => setQuery(getQueryParam())
-		window.addEventListener('popstate', updateQuery)
-		return () => {
-			window.removeEventListener('popstate', updateQuery)
-		}
-	}, [setQuery])
-
-	function handleCheck(tag: string, checked: boolean) {
-		const newWords = checked ? [...words, tag] : words.filter(w => w !== tag)
-		setQuery(newWords.filter(Boolean).join(' ').trim())
-	}
-
+function App() {
+	const [count, setCount] = useState(0)
 	return (
-		<form
-			onSubmit={e => {
-				e.preventDefault()
-				setSearchParams({ query })
-			}}
-		>
-			<div>
-				<label htmlFor="searchInput">Search:</label>
-				<input
-					id="searchInput"
-					name="query"
-					type="search"
-					value={query}
-					onChange={e => setQuery(e.currentTarget.value)}
-				/>
-			</div>
-			<div>
-				<label>
-					<input
-						type="checkbox"
-						checked={dogChecked}
-						onChange={e => handleCheck('dog', e.currentTarget.checked)}
-					/>{' '}
-					🐶 dog
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={catChecked}
-						onChange={e => handleCheck('cat', e.currentTarget.checked)}
-					/>{' '}
-					🐱 cat
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={caterpillarChecked}
-						onChange={e => handleCheck('caterpillar', e.currentTarget.checked)}
-					/>{' '}
-					🐛 caterpillar
-				</label>
-			</div>
-			<button type="submit">Submit</button>
-		</form>
-	)
-}
-
-function MatchingPosts({ query }: { query: string }) {
-	const matchingPosts = getMatchingPosts(query)
-	// 🐨 colocate this state back to the Card
-	
-	return (
-		<ul className="post-list">
-			{matchingPosts.map(post => (
-				<Card
-					key={post.id}
-					post={post}
-				/>
-			))}
-		</ul>
-	)
-}
-
-// 💣 remove the isFavorited and onFavoriteClick
-function Card({
-	post,
-}: {
-	post: BlogPost
-}) {
-	// 🐨 colocate the isFavorited state to here
-	const [isFavorited, setIsFavorited] = useState(false)
-
-	return (
-		<li>
-			{isFavorited ? (
-				<button
-					aria-label="Remove favorite"
-					// 🐨 call setIsFavorited
-					onClick={() => setIsFavorited(false)}
-				>
-					❤️
+		<Tilt>
+			<div className="totally-centered">
+				<button className="count-button" onClick={() => setCount(c => c + 1)}>
+					{count}
 				</button>
-			) : (
-				// 🐨 call setIsFavorited
-				<button aria-label="Add favorite" onClick={() => setIsFavorited(true)}>
-					🤍
-				</button>
-			)}
-			<div
-				className="post-image"
-				style={{ background: generateGradient(post.id) }}
-			/>
-			<a
-				href={post.id}
-				onClick={event => {
-					event.preventDefault()
-					alert(`Great! Let's go to ${post.id}!`)
-				}}
-			>
-				<h2>{post.title}</h2>
-				<p>{post.description}</p>
-			</a>
-		</li>
+			</div>
+		</Tilt>
 	)
 }
 
