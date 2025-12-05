@@ -1,6 +1,5 @@
-import { useState } from '#node_modules/@types/react'
+import { useEffect, useState } from 'react'
 import * as ReactDOM from 'react-dom/client'
-// 💰 here are some handy utilities for you:
 import {
 	calculateNextValue,
 	calculateStatus,
@@ -9,48 +8,50 @@ import {
 } from '#shared/tic-tac-toe-utils'
 
 const defaultState = Array(9).fill(null)
+// 🐨 create a variable for the key you'll use for storing the squares
+// 💰 'squares' should work well.
+const key = `squares`;
 
 function Board() {
-	console.log(`Board component start executing...`);
+	// 🐨 use the callback form for useState the callback should:
+	// 1. get the value from localStorage using the key you created above
+	// 2. parse the JSON from that value
+	// 3. return the parsed value (or the default value if there isn't one)
+	// 💯 for extra credit, handle situations where the value doesn't exist or fails to parse
+	const [squares, setSquares] = useState<Squares>(() => {
+		const storedSquares = window.localStorage.getItem(key)
 
-	// 🐨 squares is the state for this component. Add useState for squares
-	// 🦺 you can use the Squares type for the useState generic
-	const [squares, setSquares] = useState<Squares>(defaultState);
-
-	// 🐨 We'll need the following bits of derived state:
-	// - nextValue ('X' or 'O')
-	// - winner ('X', 'O', or null)
-	// - status (`Winner: ${winner}`, `Scratch: Cat's game`, or `Next player: ${nextValue}`)
-	// 💰 I've written the calculations for you! So you can use my utilities
-	// from the imports above to create these variables
-
-	const nextValue = calculateNextValue(squares);
-	const winner = calculateWinner(squares);
-	const status = calculateStatus(winner, squares, nextValue);
-
-	// This is the function your square click handler will call. `square` should
-	// be an index. So if they click the center square, this will be `4`.
-	function selectSquare(index: number) {
-		// 🐨 first, if there's already winner or there's already a value at the
-		// given square index (like someone clicked a square that's already been
-		// clicked), then return early so we don't make any state changes
-
-		if (winner || squares[index])
+		if (!storedSquares)
 			return
-		
-		// 🐨 call setSquares and pass a callback
-		// which accepts the "previousSquares", and does this:
-		//   🐨 make a copy of the squares array with the updated value
-		//   💰 previousSquares.with(index, nextValue) will do it!
-		//
-		//   🐨 return your copy of the squares
 
-		setSquares(previousSquares => previousSquares.with(index, nextValue));
+		try {
+			return JSON.parse(storedSquares)
+		} catch {
+			return defaultState
+		}
+	})
+
+	// 🐨 add a useEffect here that updates the local storage value of the squares
+	// 💰 you should stringify the squares using JSON.stringify because local storage only supports strings
+
+	useEffect(() => {
+		window.localStorage.setItem(key, JSON.stringify(squares))
+
+		return () => {
+
+		}
+	}, [squares]) 
+
+	const nextValue = calculateNextValue(squares)
+	const winner = calculateWinner(squares)
+	const status = calculateStatus(winner, squares, nextValue)
+
+	function selectSquare(index: number) {
+		if (winner || squares[index]) return
+		setSquares(previousSquares => previousSquares.with(index, nextValue))
 	}
 
 	function restart() {
-		// 🐨 reset the squares by calling setSquares with an array of empty squares
-		// 💰 you can use the defaultState variable
 		setSquares(defaultState)
 	}
 
@@ -64,7 +65,6 @@ function Board() {
 
 	return (
 		<div>
-			{/* 🐨 put the status in the div below */}
 			<div className="status">{status}</div>
 			<div className="board-row">
 				{renderSquare(0)}
