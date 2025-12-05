@@ -1,8 +1,38 @@
-// 1️⃣ 🐨 before you do anything else, head down to the useEffect and fix the
-// dependency array!
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import * as ReactDOM from 'react-dom/client'
 import VanillaTilt from 'vanilla-tilt'
+
+function Field({
+	label,
+	id,
+	...inputProps
+}: {
+	label: string
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+	console.log(`Field component start executing...`);
+
+	// 🐨 create a generatedId using useId
+	const generatedId: string = useId();
+
+	console.log(`generatedId = ${generatedId}`)
+
+	console.log(`inputProps = ${Object.entries(inputProps)}`)
+
+	// 🐨 create an id that defaults to inputProps.id and falls back to the generatedId
+	// id = id || generatedId;
+	id ??= generatedId;
+
+	console.log(`id = ${id}`)
+
+	return (
+		<div>
+			{/* 🐨 add htmlFor on the label and set it to the id */}
+			<label htmlFor={id}>{label}</label>
+			{/* 🐨 add an id prop here */}
+			<input id={id} {...inputProps} />
+		</div>
+	)
+}
 
 interface HTMLVanillaTiltElement extends HTMLDivElement {
 	vanillaTilt: VanillaTilt
@@ -10,12 +40,10 @@ interface HTMLVanillaTiltElement extends HTMLDivElement {
 
 function Tilt({
 	children,
-	// 4️⃣ 🐨 get rid of this rest operator and destructure each prop instead
-	// ...options
-	max,
-	speed,
-	glare,
-	maxGlare
+	max = 25,
+	speed = 400,
+	glare = true,
+	maxGlare = 0.5,
 }: {
 	children: React.ReactNode
 	max?: number
@@ -23,45 +51,20 @@ function Tilt({
 	glare?: boolean
 	maxGlare?: number
 }) {
-	console.log(`Tilt component function called...`)
-
 	const tiltRef = useRef<HTMLVanillaTiltElement>(null)
 
 	useEffect(() => {
-		console.log(`use side effect function called...`)
-
 		const { current: tiltNode } = tiltRef
-		
-		if (tiltNode === null) 
-			return
-		
+		if (tiltNode === null) return
 		const vanillaTiltOptions = {
-			// 5️⃣ 🐨 get rid of options here and simply pass each individual option
-			// ...options,
-			max: max,
-			speed: speed,
-			glare: glare,
+			max,
+			speed,
+			glare,
 			'max-glare': maxGlare,
 		}
 		VanillaTilt.init(tiltNode, vanillaTiltOptions)
-
-		return () => {
-			console.log(`use side effect clean up function called...`)
-
-			tiltNode.vanillaTilt.destroy();
-		} 
-		
-		// 2️⃣ 🐨 OH NO! NEVER DISABLE THIS LINT RULE!
-		// Add the options to fix the original bug
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-
-	}, [max, speed, glare, maxGlare])
-
-	// 3️⃣ 🦉 once you add options to the dependency array though, you'll notice
-	// another bug... Clicking on the button resets the tilt effect because the
-	// options object is new every render! 🤦‍♂️
-	// 6️⃣ 🐨 get rid of the options from the dependency array and add each
-	// individual option.
+		return () => tiltNode.vanillaTilt.destroy()
+	}, [glare, max, maxGlare, speed])
 
 	return (
 		<div ref={tiltRef} className="tilt-root">
@@ -92,29 +95,25 @@ function App() {
 					})
 				}}
 			>
-				<div>
-					<label htmlFor="max">Max:</label>
-					<input id="max" name="max" type="number" defaultValue={25} />
-				</div>
-				<div>
-					<label htmlFor="speed">Speed:</label>
-					<input id="speed" name="speed" type="number" defaultValue={400} />
-				</div>
+				<Field id="input-id" label="Max" name="max" type="number" defaultValue={25} />
+				<Field
+					label="Glare"
+					name="glare"
+					type="checkbox"
+					defaultChecked={true}
+				/>
 				<div>
 					<label>
-						<input id="glare" name="glare" type="checkbox" defaultChecked />
+						<input name="glare" type="checkbox" defaultChecked />
 						Glare
 					</label>
 				</div>
-				<div>
-					<label htmlFor="maxGlare">Max Glare:</label>
-					<input
-						id="maxGlare"
-						name="maxGlare"
-						type="number"
-						defaultValue={0.5}
-					/>
-				</div>
+				<Field
+					label="Max Glare"
+					name="maxGlare"
+					type="number"
+					defaultValue={0.5}
+				/>
 			</form>
 			<br />
 			<Tilt {...options}>
@@ -130,4 +129,4 @@ function App() {
 
 const rootEl = document.createElement('div')
 document.body.append(rootEl)
-ReactDOM.createRoot(rootEl).render(<App />)
+ReactDOM.createRoot(rootEl, { identifierPrefix: 'tilt-root-' }).render(<App />)
