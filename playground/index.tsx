@@ -1,132 +1,103 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useState } from '#node_modules/@types/react'
 import * as ReactDOM from 'react-dom/client'
-import VanillaTilt from 'vanilla-tilt'
+// 💰 here are some handy utilities for you:
+import {
+	calculateNextValue,
+	calculateStatus,
+	calculateWinner,
+	type Squares,
+} from '#shared/tic-tac-toe-utils'
 
-function Field({
-	label,
-	id,
-	...inputProps
-}: {
-	label: string
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-	console.log(`Field component start executing...`);
+const defaultState = Array(9).fill(null)
 
-	// 🐨 create a generatedId using useId
-	const generatedId: string = useId();
+function Board() {
+	console.log(`Board component start executing...`);
 
-	console.log(`generatedId = ${generatedId}`)
+	// 🐨 squares is the state for this component. Add useState for squares
+	// 🦺 you can use the Squares type for the useState generic
+	const [squares, setSquares] = useState<Squares>(defaultState);
 
-	console.log(`inputProps = ${Object.entries(inputProps)}`)
+	// 🐨 We'll need the following bits of derived state:
+	// - nextValue ('X' or 'O')
+	// - winner ('X', 'O', or null)
+	// - status (`Winner: ${winner}`, `Scratch: Cat's game`, or `Next player: ${nextValue}`)
+	// 💰 I've written the calculations for you! So you can use my utilities
+	// from the imports above to create these variables
 
-	// 🐨 create an id that defaults to inputProps.id and falls back to the generatedId
-	// id = id || generatedId;
-	id ??= generatedId;
+	const nextValue = calculateNextValue(squares);
+	const winner = calculateWinner(squares);
+	const status = calculateStatus(winner, squares, nextValue);
 
-	console.log(`id = ${id}`)
+	// This is the function your square click handler will call. `square` should
+	// be an index. So if they click the center square, this will be `4`.
+	function selectSquare(index: number) {
+		// 🐨 first, if there's already winner or there's already a value at the
+		// given square index (like someone clicked a square that's already been
+		// clicked), then return early so we don't make any state changes
+
+		if (winner || squares[index])
+			return
+		
+		// 🐨 call setSquares and pass a callback
+		// which accepts the "previousSquares", and does this:
+		//   🐨 make a copy of the squares array with the updated value
+		//   💰 previousSquares.with(index, nextValue) will do it!
+		//
+		//   🐨 return your copy of the squares
+
+		setSquares(previousSquares => previousSquares.with(index, nextValue));
+	}
+
+	function restart() {
+		// 🐨 reset the squares by calling setSquares with an array of empty squares
+		// 💰 you can use the defaultState variable
+		setSquares(defaultState)
+	}
+
+	function renderSquare(i: number) {
+		return (
+			<button className="square" onClick={() => selectSquare(i)}>
+				{squares[i]}
+			</button>
+		)
+	}
 
 	return (
 		<div>
-			{/* 🐨 add htmlFor on the label and set it to the id */}
-			<label htmlFor={id}>{label}</label>
-			{/* 🐨 add an id prop here */}
-			<input id={id} {...inputProps} />
-		</div>
-	)
-}
-
-interface HTMLVanillaTiltElement extends HTMLDivElement {
-	vanillaTilt: VanillaTilt
-}
-
-function Tilt({
-	children,
-	max = 25,
-	speed = 400,
-	glare = true,
-	maxGlare = 0.5,
-}: {
-	children: React.ReactNode
-	max?: number
-	speed?: number
-	glare?: boolean
-	maxGlare?: number
-}) {
-	const tiltRef = useRef<HTMLVanillaTiltElement>(null)
-
-	useEffect(() => {
-		const { current: tiltNode } = tiltRef
-		if (tiltNode === null) return
-		const vanillaTiltOptions = {
-			max,
-			speed,
-			glare,
-			'max-glare': maxGlare,
-		}
-		VanillaTilt.init(tiltNode, vanillaTiltOptions)
-		return () => tiltNode.vanillaTilt.destroy()
-	}, [glare, max, maxGlare, speed])
-
-	return (
-		<div ref={tiltRef} className="tilt-root">
-			<div className="tilt-child">{children}</div>
+			{/* 🐨 put the status in the div below */}
+			<div className="status">{status}</div>
+			<div className="board-row">
+				{renderSquare(0)}
+				{renderSquare(1)}
+				{renderSquare(2)}
+			</div>
+			<div className="board-row">
+				{renderSquare(3)}
+				{renderSquare(4)}
+				{renderSquare(5)}
+			</div>
+			<div className="board-row">
+				{renderSquare(6)}
+				{renderSquare(7)}
+				{renderSquare(8)}
+			</div>
+			<button className="restart" onClick={restart}>
+				restart
+			</button>
 		</div>
 	)
 }
 
 function App() {
-	const [count, setCount] = useState(0)
-	const [options, setOptions] = useState({
-		max: 25,
-		speed: 400,
-		glare: true,
-		maxGlare: 0.5,
-	})
 	return (
-		<div className="app">
-			<form
-				onSubmit={e => e.preventDefault()}
-				onChange={event => {
-					const formData = new FormData(event.currentTarget)
-					setOptions({
-						max: formData.get('max') as any,
-						speed: formData.get('speed') as any,
-						glare: formData.get('glare') === 'on',
-						maxGlare: formData.get('maxGlare') as any,
-					})
-				}}
-			>
-				<Field id="input-id" label="Max" name="max" type="number" defaultValue={25} />
-				<Field
-					label="Glare"
-					name="glare"
-					type="checkbox"
-					defaultChecked={true}
-				/>
-				<div>
-					<label>
-						<input name="glare" type="checkbox" defaultChecked />
-						Glare
-					</label>
-				</div>
-				<Field
-					label="Max Glare"
-					name="maxGlare"
-					type="number"
-					defaultValue={0.5}
-				/>
-			</form>
-			<br />
-			<Tilt {...options}>
-				<div className="totally-centered">
-					<button className="count-button" onClick={() => setCount(c => c + 1)}>
-						{count}
-					</button>
-				</div>
-			</Tilt>
+		<div className="game">
+			<div className="game-board">
+				<Board />
+			</div>
 		</div>
 	)
 }
 
 const rootEl = document.createElement('div')
 document.body.append(rootEl)
-ReactDOM.createRoot(rootEl, { identifierPrefix: 'tilt-root-' }).render(<App />)
+ReactDOM.createRoot(rootEl).render(<App />)
